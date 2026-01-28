@@ -5,7 +5,7 @@ from typing import List, Optional
 from fastapi import APIRouter, UploadFile, File, HTTPException, Form
 from PIL import Image
 import io
-
+from src.config import SIMILARITY_THRESHOLD
 from .schemas import (
     HealthResponse,
     ModelInfoResponse,
@@ -19,7 +19,7 @@ router = APIRouter()
 
 # 全局变量，由main.py设置
 _inferencer = None
-_threshold = 0.7
+_threshold = SIMILARITY_THRESHOLD
 
 
 def set_inferencer(inferencer, threshold: float = 0.7):

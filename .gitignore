@@ -61,3 +61,5 @@ htmlcov/
 *.bak
 .cache/
 .claude
+nul
+
