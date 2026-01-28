@@ -2,6 +2,7 @@
 import argparse
 import sys
 import random
+import time
 from collections import defaultdict
 from pathlib import Path
 from typing import List, Tuple, Dict
@@ -50,17 +51,29 @@ def get_all_image_pairs(data_dir: str) -> List[Tuple[str, str, int]]:
                     pairs.append((images[i], images[j], 1))
 
     # 生成负样本对（不同车辆），采样与正样本对相同数量
-    import random
-    random.seed(42)
     positive_count = len(pairs)
 
+    # 计算可能的最大负样本对数量
+    max_neg_pairs = 0
+    for i in range(len(plate_ids)):
+        for j in range(i + 1, len(plate_ids)):
+            id1, id2 = plate_ids[i], plate_ids[j]
+            max_neg_pairs += len(images_by_id[id1]) * len(images_by_id[id2])
+    
+    # 限制负样本对数量不超过可能的最大值
+    target_neg_count = min(positive_count, max_neg_pairs)
+
     neg_pairs = set()
-    while len(neg_pairs) < positive_count:
+    max_iterations = target_neg_count * 10  # 防止无限循环
+    iterations = 0
+    
+    while len(neg_pairs) < target_neg_count and iterations < max_iterations:
         id1, id2 = random.sample(plate_ids, 2)
         img1 = random.choice(images_by_id[id1])
         img2 = random.choice(images_by_id[id2])
         pair = (min(img1, img2), max(img1, img2))
         neg_pairs.add(pair)
+        iterations += 1
 
     for img1, img2 in neg_pairs:
         pairs.append((img1, img2, 0))
@@ -90,8 +103,10 @@ def evaluate_inferencer(
     all_labels = []
     all_predictions = []
     all_similarities = []
+    inference_times = []
 
     # 批量处理
+    total_start_time = time.time()
     for i in tqdm(range(0, len(image_pairs), batch_size), desc="Evaluating"):
         batch = image_pairs[i:i + batch_size]
 
@@ -103,17 +118,25 @@ def evaluate_inferencer(
             images2.append(img2)
             labels.append(label)
 
-        # 提取特征
+        # 提取特征（计时）
+        batch_start_time = time.time()
         emb1 = inferencer.extract_batch(images1)
         emb2 = inferencer.extract_batch(images2)
 
         # 计算相似度
         similarities = F.cosine_similarity(emb1, emb2, dim=1).cpu().numpy()
         predictions = (similarities >= inferencer.threshold).astype(int)
+        batch_time = time.time() - batch_start_time
+        
+        # 记录每个样本的平均推理时间
+        avg_time_per_pair = batch_time / len(batch)
+        inference_times.extend([avg_time_per_pair] * len(batch))
 
         all_labels.extend(labels)
         all_predictions.extend(predictions)
         all_similarities.extend(similarities)
+    
+    total_inference_time = time.time() - total_start_time
 
     # 计算指标
 
@@ -131,6 +154,11 @@ def evaluate_inferencer(
     recall = tp / (tp + fn) if (tp + fn) > 0 else 0
     f1 = 2 * precision * recall / (precision + recall) if (precision + recall) > 0 else 0
 
+    # 计算推理时间统计
+    avg_inference_time = sum(inference_times) / len(inference_times) if inference_times else 0
+    min_inference_time = min(inference_times) if inference_times else 0
+    max_inference_time = max(inference_times) if inference_times else 0
+    
     return {
         "accuracy": accuracy,
         "precision": precision,
@@ -141,6 +169,10 @@ def evaluate_inferencer(
         "fp": fp,
         "fn": fn,
         "total": len(image_pairs),
+        "total_inference_time": total_inference_time,
+        "avg_inference_time": avg_inference_time,
+        "min_inference_time": min_inference_time,
+        "max_inference_time": max_inference_time,
     }
 
 
@@ -226,6 +258,13 @@ def main():
     print(f"假阳性 (FP): {metrics['fp']}")
     print(f"假阴性 (FN): {metrics['fn']}")
     print(f"总样本数:    {metrics['total']}")
+    print("-" * 60)
+    print("推理时间统计:")
+    print(f"  总推理时间:     {metrics['total_inference_time']:.2f} s")
+    print(f"  平均推理时间:   {metrics['avg_inference_time']*1000:.2f} ms/样本对")
+    print(f"  最快推理时间:   {metrics['min_inference_time']*1000:.2f} ms/样本对")
+    print(f"  最慢推理时间:   {metrics['max_inference_time']*1000:.2f} ms/样本对")
+    print(f"  吞吐量:         {metrics['total']/metrics['total_inference_time']:.2f} 样本对/秒")
     print("=" * 60)
 
     return 0

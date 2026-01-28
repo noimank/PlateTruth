@@ -1,6 +1,6 @@
 """API路由"""
+import time
 from typing import List, Optional
-from pathlib import Path
 
 from fastapi import APIRouter, UploadFile, File, HTTPException, Form
 from PIL import Image
@@ -73,13 +73,16 @@ async def extract_feature(file: UploadFile = File(...)):
         contents = await file.read()
         image = Image.open(io.BytesIO(contents)).convert("RGB")
 
-        # 提取特征
+        # 提取特征（计时）
+        start_time = time.time()
         feature = inferencer.extract(image)
+        inference_time = (time.time() - start_time) * 1000  # 转换为毫秒
         feature_dim = feature.shape[0]
 
         return ExtractResponse(
             feature_dim=feature_dim,
             success=True,
+            inference_time_ms=inference_time,
         )
     except Exception as e:
         raise HTTPException(status_code=400, detail=str(e))
@@ -103,13 +106,16 @@ async def compare_images(
         image1 = Image.open(io.BytesIO(contents1)).convert("RGB")
         image2 = Image.open(io.BytesIO(contents2)).convert("RGB")
 
-        # 比较
+        # 比较（计时）
+        start_time = time.time()
         similarity, is_same = inferencer.compare(image1, image2)
+        inference_time = (time.time() - start_time) * 1000  # 转换为毫秒
 
         return CompareResponse(
             similarity=similarity,
             is_same_vehicle=is_same,
             threshold=use_threshold,
+            inference_time_ms=inference_time,
         )
     except Exception as e:
         raise HTTPException(status_code=400, detail=str(e))
@@ -135,13 +141,17 @@ async def batch_compare(
             image = Image.open(io.BytesIO(contents)).convert("RGB")
             images.append(image)
 
-        # 批量提取特征
+        # 批量提取特征（计时）
+        start_time = time.time()
         features = inferencer.extract_batch(images)
+        feature_extraction_time = time.time() - start_time
 
         # 计算所有两两组合的相似度
         results = []
         same_count = 0
         n = len(images)
+        total_pairs = n * (n - 1) // 2
+        avg_time_per_pair = (feature_extraction_time * 1000) / total_pairs if total_pairs > 0 else 0
 
         for i in range(n):
             for j in range(i + 1, n):
@@ -154,6 +164,7 @@ async def batch_compare(
                     similarity=similarity,
                     is_same_vehicle=is_same,
                     threshold=use_threshold,
+                    inference_time_ms=avg_time_per_pair,
                 ))
 
         return BatchCompareResponse(

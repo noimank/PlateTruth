@@ -30,6 +30,7 @@ class CompareResponse(BaseModel):
     similarity: float = Field(..., description="余弦相似度")
     is_same_vehicle: bool = Field(..., description="是否为同一车辆")
     threshold: float = Field(..., description="使用的阈值")
+    inference_time_ms: Optional[float] = Field(default=None, description="推理时间（毫秒）")
 
 
 class BatchCompareRequest(BaseModel):
@@ -56,6 +57,7 @@ class ExtractResponse(BaseModel):
     feature_dim: int
     success: bool
     error: Optional[str] = None
+    inference_time_ms: Optional[float] = Field(default=None, description="推理时间（毫秒）")
 
 
 class ErrorResponse(BaseModel):

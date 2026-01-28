@@ -38,6 +38,7 @@ from src.config import (
     CHECKPOINTS_DIR,
     BEST_MODEL_PATH,
     SEED,
+    SAVE_INTERVAL,
 )
 from src.dataset import PlateDataset
 from src.transforms import ImageTransforms
@@ -135,6 +136,12 @@ def parse_args():
         type=int,
         default=SEED,
         help="随机种子，用于确保结果可复现"
+    )
+    parser.add_argument(
+        "--save-interval",
+        type=int,
+        default=SAVE_INTERVAL,
+        help="每 N 个 epoch 保存一次 checkpoint"
     )
     parser.add_argument(
         "--resume",
@@ -257,7 +264,8 @@ def main():
             weight_decay=args.weight_decay,
             margin=args.margin,
             num_workers=args.workers,
-            checkpoint_dir=args.output_dir
+            checkpoint_dir=args.output_dir,
+            save_interval=args.save_interval,
         )
 
     # 开始训练

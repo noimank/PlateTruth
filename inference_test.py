@@ -1,6 +1,7 @@
 """车牌图片相似度推理测试脚本"""
 import argparse
 import sys
+import time
 from pathlib import Path
 
 # 添加src目录到路径
@@ -70,7 +71,9 @@ def main():
 
     # 比较图片
     print("\n正在进行相似度比较...")
+    start_time = time.time()
     similarity, is_same = inferencer.compare(img1, img2)
+    inference_time = time.time() - start_time
 
     # 输出结果
     print("\n" + "=" * 50)
@@ -81,6 +84,7 @@ def main():
     print(f"相似度: {similarity:.4f}")
     print(f"阈值: {SIMILARITY_THRESHOLD}")
     print(f"是否为同一车辆: {'是' if is_same else '否'}")
+    print(f"推理时间: {inference_time*1000:.2f} ms")
     print("=" * 50)
 
     return 0 if is_same else 1

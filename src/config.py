@@ -31,9 +31,10 @@ NUM_EPOCHS = 50
 LEARNING_RATE = 1e-4
 WEIGHT_DECAY = 1e-4
 NUM_WORKERS = 4
+SAVE_INTERVAL = 2  # 每 N 个 epoch 保存一次 checkpoint
 
 # 推理配置
-SIMILARITY_THRESHOLD = 0.7
+SIMILARITY_THRESHOLD = 0.85
 # DEVICE = "cuda"  # 自动检测GPU
 DEVICE = "cpu"  # 自动检测GPU
 

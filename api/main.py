@@ -32,6 +32,7 @@ async def lifespan(app: FastAPI):
     if Path(model_path).exists():
         logger.info(f"Loading model from {model_path}")
         try:
+            import torch
             device = torch.device(DEVICE)
             _inferencer = load_inferencer(
                 model_path=model_path,

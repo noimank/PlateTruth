@@ -26,6 +26,7 @@ from .config import (
     MODEL_NAME,
     FEATURE_DIM,
     SIMILARITY_THRESHOLD,
+    SAVE_INTERVAL,
 )
 
 
@@ -45,6 +46,7 @@ class Trainer:
         device: Optional[torch.device] = None,
         num_workers: int = NUM_WORKERS,
         checkpoint_dir: str = str(CHECKPOINTS_DIR),
+        save_interval: int = SAVE_INTERVAL,
     ):
         """
         Args:
@@ -69,6 +71,7 @@ class Trainer:
         self.margin = margin
         self.device = device or torch.device("cuda" if torch.cuda.is_available() else "cpu")
         self.checkpoint_dir = Path(checkpoint_dir)
+        self.save_interval = save_interval
 
         # 创建数据加载器
         self.train_loader = DataLoader(
@@ -238,6 +241,11 @@ class Trainer:
 
             # 更新学习率
             self.scheduler.step()
+
+            # 定期保存 checkpoint
+            if (epoch + 1) % self.save_interval == 0:
+                ckpt_path = self.checkpoint_dir / f"checkpoint_epoch_{epoch+1}.pth"
+                self.save_checkpoint(str(ckpt_path), epoch, train_metrics, self.model.model_name, self.model.feature_dim_cfg)
 
             # 打印进度
             log_msg = f"Epoch {epoch+1}/{self.num_epochs} - Loss: {train_metrics['loss']:.4f}, Acc: {train_metrics['accuracy']:.4f}"
