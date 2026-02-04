@@ -767,14 +767,21 @@ wheels = [
 [[package]]
 name = "platetruth"
 version = "0.1.0"
-source = { editable = "." }
+source = { virtual = "." }
 dependencies = [
+    { name = "black" },
     { name = "fastapi" },
     { name = "numpy" },
+    { name = "onnx", version = "1.19.0", source = { registry = "https://pypi.org/simple" }, marker = "python_full_version >= '3.13'" },
+    { name = "onnx", version = "1.20.1", source = { registry = "https://pypi.org/simple" }, marker = "python_full_version < '3.13'" },
+    { name = "onnxruntime" },
     { name = "pillow" },
     { name = "pydantic" },
+    { name = "pytest" },
+    { name = "pytest-cov" },
     { name = "python-multipart" },
     { name = "pyyaml" },
+    { name = "ruff" },
     { name = "scikit-learn" },
     { name = "torch" },
     { name = "torchvision" },
@@ -782,50 +789,27 @@ dependencies = [
     { name = "uvicorn", extra = ["standard"] },
 ]
 
-[package.optional-dependencies]
-dev = [
-    { name = "black" },
-    { name = "pytest" },
-    { name = "pytest-cov" },
-    { name = "ruff" },
-]
-export = [
-    { name = "onnx", version = "1.19.0", source = { registry = "https://pypi.org/simple" }, marker = "python_full_version >= '3.13'" },
-    { name = "onnx", version = "1.20.1", source = { registry = "https://pypi.org/simple" }, marker = "python_full_version < '3.13'" },
-]
-infer = [
-    { name = "numpy" },
-    { name = "onnxruntime" },
-    { name = "pillow" },
-]
-
 [package.metadata]
 requires-dist = [
-    { name = "black", marker = "extra == 'dev'", specifier = ">=26.1.0" },
+    { name = "black", specifier = ">=26.1.0" },
     { name = "fastapi", specifier = ">=0.128.0" },
     { name = "numpy", specifier = ">=1.24.0,<2.0" },
-    { name = "numpy", marker = "extra == 'infer'", specifier = ">=1.24.0,<2.0" },
-    { name = "onnx", marker = "extra == 'export'", specifier = ">=1.17.0" },
-    { name = "onnxruntime", marker = "extra == 'infer'", specifier = ">=1.23.2" },
+    { name = "onnx", specifier = ">=1.17.0" },
+    { name = "onnxruntime", specifier = ">=1.23.2" },
     { name = "pillow", specifier = ">=12.1.0" },
-    { name = "pillow", marker = "extra == 'infer'", specifier = ">=12.1.0" },
-    { name = "platetruth", marker = "extra == 'all'" },
-    { name = "platetruth", extras = ["all"], marker = "extra == 'train'" },
-    { name = "platetruth", extras = ["train"], marker = "extra == 'dev'" },
-    { name = "platetruth", extras = ["train"], marker = "extra == 'export'" },
     { name = "pydantic", specifier = ">=2.12.5" },
-    { name = "pytest", marker = "extra == 'dev'", specifier = ">=9.0.2" },
-    { name = "pytest-cov", marker = "extra == 'dev'", specifier = ">=7.0.0" },
+    { name = "pytest", specifier = ">=9.0.2" },
+    { name = "pytest-cov", specifier = ">=7.0.0" },
     { name = "python-multipart", specifier = ">=0.0.21" },
     { name = "pyyaml", specifier = ">=6.0.3" },
-    { name = "ruff", marker = "extra == 'dev'", specifier = ">=0.14.13" },
+    { name = "ruff", specifier = ">=0.14.13" },
     { name = "scikit-learn", specifier = ">=1.8.0" },
     { name = "torch", specifier = ">=2.0.0,<2.5.0" },
     { name = "torchvision", specifier = ">=0.15.0,<0.20.0" },
     { name = "tqdm", specifier = ">=4.67.1" },
     { name = "uvicorn", extras = ["standard"], specifier = ">=0.40.0" },
 ]
-provides-extras = ["train", "infer", "export", "dev", "all"]
+provides-extras = ["all"]
 
 [[package]]
 name = "platformdirs"
