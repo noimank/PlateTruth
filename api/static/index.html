@@ -1,0 +1,500 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>PlateTruth - 车牌相似度检测</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #1a1a2e 0%, #16213e 100%);
+            min-height: 100vh;
+            color: #fff;
+        }
+
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+            padding: 20px;
+        }
+
+        header {
+            text-align: center;
+            padding: 40px 0;
+        }
+
+        h1 {
+            font-size: 2.5rem;
+            margin-bottom: 10px;
+            background: linear-gradient(90deg, #00d4ff, #7b2cbf);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+        }
+
+        .subtitle {
+            color: #888;
+            font-size: 1rem;
+        }
+
+        .main-content {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 30px;
+            margin-top: 30px;
+        }
+
+        .upload-section {
+            background: rgba(255, 255, 255, 0.05);
+            border-radius: 16px;
+            padding: 30px;
+            border: 1px solid rgba(255, 255, 255, 0.1);
+        }
+
+        .section-title {
+            font-size: 1.2rem;
+            margin-bottom: 20px;
+            color: #00d4ff;
+        }
+
+        .upload-box {
+            border: 2px dashed rgba(255, 255, 255, 0.2);
+            border-radius: 12px;
+            padding: 40px;
+            text-align: center;
+            cursor: pointer;
+            transition: all 0.3s;
+            position: relative;
+            min-height: 200px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .upload-box:hover {
+            border-color: #00d4ff;
+            background: rgba(0, 212, 255, 0.05);
+        }
+
+        .upload-box.has-image {
+            border-style: solid;
+            border-color: #7b2cbf;
+            padding: 10px;
+        }
+
+        .upload-box input[type="file"] {
+            position: absolute;
+            width: 100%;
+            height: 100%;
+            opacity: 0;
+            cursor: pointer;
+        }
+
+        .upload-icon {
+            font-size: 48px;
+            margin-bottom: 10px;
+        }
+
+        .upload-text {
+            color: #888;
+        }
+
+        .preview-image {
+            max-width: 100%;
+            max-height: 250px;
+            border-radius: 8px;
+            display: none;
+        }
+
+        .upload-box.has-image .preview-image {
+            display: block;
+        }
+
+        .upload-box.has-image .upload-icon,
+        .upload-box.has-image .upload-text {
+            display: none;
+        }
+
+        .controls {
+            grid-column: 1 / -1;
+            background: rgba(255, 255, 255, 0.05);
+            border-radius: 16px;
+            padding: 30px;
+            border: 1px solid rgba(255, 255, 255, 0.1);
+        }
+
+        .threshold-control {
+            display: flex;
+            align-items: center;
+            gap: 20px;
+            margin-bottom: 20px;
+        }
+
+        .threshold-control label {
+            min-width: 120px;
+        }
+
+        .threshold-control input[type="range"] {
+            flex: 1;
+            height: 6px;
+            border-radius: 3px;
+            background: rgba(255, 255, 255, 0.1);
+            outline: none;
+            -webkit-appearance: none;
+        }
+
+        .threshold-control input[type="range"]::-webkit-slider-thumb {
+            -webkit-appearance: none;
+            width: 20px;
+            height: 20px;
+            border-radius: 50%;
+            background: #00d4ff;
+            cursor: pointer;
+        }
+
+        .threshold-value {
+            min-width: 60px;
+            text-align: right;
+            color: #00d4ff;
+            font-weight: bold;
+        }
+
+        .compare-btn {
+            width: 100%;
+            padding: 16px;
+            border: none;
+            border-radius: 12px;
+            background: linear-gradient(90deg, #00d4ff, #7b2cbf);
+            color: #fff;
+            font-size: 1.1rem;
+            font-weight: bold;
+            cursor: pointer;
+            transition: all 0.3s;
+        }
+
+        .compare-btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 10px 30px rgba(0, 212, 255, 0.3);
+        }
+
+        .compare-btn:disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+            transform: none;
+        }
+
+        .result-section {
+            grid-column: 1 / -1;
+            background: rgba(255, 255, 255, 0.05);
+            border-radius: 16px;
+            padding: 30px;
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            display: none;
+        }
+
+        .result-section.show {
+            display: block;
+        }
+
+        .result-header {
+            font-size: 1.2rem;
+            margin-bottom: 20px;
+            color: #00d4ff;
+        }
+
+        .result-content {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 20px;
+        }
+
+        .result-item {
+            background: rgba(255, 255, 255, 0.05);
+            border-radius: 12px;
+            padding: 20px;
+            text-align: center;
+        }
+
+        .result-label {
+            color: #888;
+            font-size: 0.9rem;
+            margin-bottom: 10px;
+        }
+
+        .result-value {
+            font-size: 2rem;
+            font-weight: bold;
+        }
+
+        .result-value.similarity {
+            color: #00d4ff;
+        }
+
+        .result-value.time {
+            color: #7b2cbf;
+        }
+
+        .result-status {
+            grid-column: 1 / -1;
+            padding: 20px;
+            border-radius: 12px;
+            text-align: center;
+            font-size: 1.3rem;
+            font-weight: bold;
+            margin-top: 10px;
+        }
+
+        .result-status.match {
+            background: rgba(0, 255, 136, 0.2);
+            color: #00ff88;
+        }
+
+        .result-status.no-match {
+            background: rgba(255, 65, 108, 0.2);
+            color: #ff416c;
+        }
+
+        .loading {
+            display: none;
+            text-align: center;
+            padding: 20px;
+        }
+
+        .loading.show {
+            display: block;
+        }
+
+        .spinner {
+            width: 40px;
+            height: 40px;
+            border: 4px solid rgba(255, 255, 255, 0.1);
+            border-top-color: #00d4ff;
+            border-radius: 50%;
+            animation: spin 1s linear infinite;
+            margin: 0 auto;
+        }
+
+        @keyframes spin {
+            to { transform: rotate(360deg); }
+        }
+
+        .error-message {
+            background: rgba(255, 65, 108, 0.2);
+            color: #ff416c;
+            padding: 15px;
+            border-radius: 12px;
+            margin-top: 20px;
+            display: none;
+        }
+
+        .error-message.show {
+            display: block;
+        }
+
+        @media (max-width: 768px) {
+            .main-content {
+                grid-template-columns: 1fr;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <header>
+            <h1>🚗 PlateTruth</h1>
+            <p class="subtitle">基于深度学习的车牌相似度检测系统</p>
+        </header>
+
+        <div class="main-content">
+            <!-- 第一张图片上传 -->
+            <div class="upload-section">
+                <h2 class="section-title">📷 第一张车牌图片</h2>
+                <div class="upload-box" id="upload1">
+                    <input type="file" accept="image/*" id="file1">
+                    <div class="upload-icon">📤</div>
+                    <div class="upload-text">点击或拖拽上传图片</div>
+                    <img class="preview-image" id="preview1" alt="预览图1">
+                </div>
+            </div>
+
+            <!-- 第二张图片上传 -->
+            <div class="upload-section">
+                <h2 class="section-title">📷 第二张车牌图片</h2>
+                <div class="upload-box" id="upload2">
+                    <input type="file" accept="image/*" id="file2">
+                    <div class="upload-icon">📤</div>
+                    <div class="upload-text">点击或拖拽上传图片</div>
+                    <img class="preview-image" id="preview2" alt="预览图2">
+                </div>
+            </div>
+
+            <!-- 控制面板 -->
+            <div class="controls">
+                <div class="threshold-control">
+                    <label>相似度阈值:</label>
+                    <input type="range" id="threshold" min="0" max="1" step="0.01" value="0.85">
+                    <span class="threshold-value" id="thresholdValue">0.85</span>
+                </div>
+                <button class="compare-btn" id="compareBtn" disabled>开始比较</button>
+                <div class="loading" id="loading">
+                    <div class="spinner"></div>
+                    <p style="margin-top: 10px;">正在分析...</p>
+                </div>
+                <div class="error-message" id="errorMessage"></div>
+            </div>
+
+            <!-- 结果显示 -->
+            <div class="result-section" id="resultSection">
+                <h2 class="result-header">📊 分析结果</h2>
+                <div class="result-content">
+                    <div class="result-item">
+                        <div class="result-label">相似度</div>
+                        <div class="result-value similarity" id="similarityValue">-</div>
+                    </div>
+                    <div class="result-item">
+                        <div class="result-label">阈值</div>
+                        <div class="result-value" id="thresholdResult">-</div>
+                    </div>
+                    <div class="result-item">
+                        <div class="result-label">推理时间</div>
+                        <div class="result-value time" id="timeValue">-</div>
+                    </div>
+                    <div class="result-status" id="resultStatus">-</div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const file1Input = document.getElementById('file1');
+        const file2Input = document.getElementById('file2');
+        const upload1 = document.getElementById('upload1');
+        const upload2 = document.getElementById('upload2');
+        const preview1 = document.getElementById('preview1');
+        const preview2 = document.getElementById('preview2');
+        const thresholdInput = document.getElementById('threshold');
+        const thresholdValue = document.getElementById('thresholdValue');
+        const compareBtn = document.getElementById('compareBtn');
+        const resultSection = document.getElementById('resultSection');
+        const loading = document.getElementById('loading');
+        const errorMessage = document.getElementById('errorMessage');
+
+        let file1 = null;
+        let file2 = null;
+
+        // 阈值滑块
+        thresholdInput.addEventListener('input', () => {
+            thresholdValue.textContent = parseFloat(thresholdInput.value).toFixed(2);
+        });
+
+        // 文件上传处理
+        function handleFileUpload(file, preview, uploadBox) {
+            if (file && file.type.startsWith('image/')) {
+                const reader = new FileReader();
+                reader.onload = (e) => {
+                    preview.src = e.target.result;
+                    uploadBox.classList.add('has-image');
+                };
+                reader.readAsDataURL(file);
+                updateCompareButton();
+            }
+        }
+
+        file1Input.addEventListener('change', (e) => {
+            file1 = e.target.files[0];
+            handleFileUpload(file1, preview1, upload1);
+        });
+
+        file2Input.addEventListener('change', (e) => {
+            file2 = e.target.files[0];
+            handleFileUpload(file2, preview2, upload2);
+        });
+
+        // 拖拽上传
+        ['dragenter', 'dragover', 'dragleave', 'drop'].forEach(eventName => {
+            upload1.addEventListener(eventName, preventDefaults, false);
+            upload2.addEventListener(eventName, preventDefaults, false);
+        });
+
+        function preventDefaults(e) {
+            e.preventDefault();
+            e.stopPropagation();
+        }
+
+        upload1.addEventListener('drop', (e) => {
+            const dt = e.dataTransfer;
+            file1 = dt.files[0];
+            handleFileUpload(file1, preview1, upload1);
+        });
+
+        upload2.addEventListener('drop', (e) => {
+            const dt = e.dataTransfer;
+            file2 = dt.files[0];
+            handleFileUpload(file2, preview2, upload2);
+        });
+
+        function updateCompareButton() {
+            compareBtn.disabled = !(file1 && file2);
+        }
+
+        // 比较按钮
+        compareBtn.addEventListener('click', async () => {
+            if (!file1 || !file2) return;
+
+            const threshold = parseFloat(thresholdInput.value);
+            const formData = new FormData();
+            formData.append('file1', file1);
+            formData.append('file2', file2);
+            formData.append('threshold', threshold);
+
+            // 显示加载状态
+            loading.classList.add('show');
+            resultSection.classList.remove('show');
+            errorMessage.classList.remove('show');
+            compareBtn.disabled = true;
+
+            try {
+                const response = await fetch('/api/v1/compare', {
+                    method: 'POST',
+                    body: formData
+                });
+
+                if (!response.ok) {
+                    throw new Error('请求失败');
+                }
+
+                const result = await response.json();
+
+                // 显示结果
+                document.getElementById('similarityValue').textContent = result.similarity.toFixed(4);
+                document.getElementById('thresholdResult').textContent = result.threshold.toFixed(2);
+                document.getElementById('timeValue').textContent = result.inference_time_ms.toFixed(2) + ' ms';
+
+                const statusEl = document.getElementById('resultStatus');
+                if (result.is_same_vehicle) {
+                    statusEl.textContent = '✓ 判定为同一车辆';
+                    statusEl.className = 'result-status match';
+                } else {
+                    statusEl.textContent = '✗ 判定为不同车辆';
+                    statusEl.className = 'result-status no-match';
+                }
+
+                resultSection.classList.add('show');
+            } catch (error) {
+                errorMessage.textContent = '错误: ' + error.message;
+                errorMessage.classList.add('show');
+            } finally {
+                loading.classList.remove('show');
+                compareBtn.disabled = false;
+            }
+        });
+    </script>
+</body>
+</html>

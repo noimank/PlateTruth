@@ -8,7 +8,6 @@ requires-python = ">=3.12"
 dependencies = [
     "fastapi>=0.128.0",
     "numpy>=1.24.0,<2.0",
-    "onnxruntime>=1.23.2",
     "pillow>=12.1.0",
     "pydantic>=2.12.5",
     "python-multipart>=0.0.21",
@@ -21,11 +20,36 @@ dependencies = [
 ]
 
 [project.optional-dependencies]
+# 训练依赖
+train = [
+    "platetruth[all]",
+]
+
+# 推理依赖（最小化安装）
+infer = [
+    "numpy>=1.24.0,<2.0",
+    "onnxruntime>=1.23.2",
+    "pillow>=12.1.0",
+]
+
+# 导出ONNX依赖
+export = [
+    "platetruth[train]",
+    "onnx>=1.17.0",
+]
+
+# 开发依赖
 dev = [
+    "platetruth[train]",
     "black>=26.1.0",
     "pytest>=9.0.2",
     "pytest-cov>=7.0.0",
     "ruff>=0.14.13",
+]
+
+# 完整安装
+all = [
+    "platetruth",
 ]
 
 [build-system]

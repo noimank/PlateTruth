@@ -1,11 +1,11 @@
-"""API路由"""
+"""API路由 - 使用ONNX推理"""
 import time
 from typing import List, Optional
 
 from fastapi import APIRouter, UploadFile, File, HTTPException, Form
 from PIL import Image
 import io
-from src.config import SIMILARITY_THRESHOLD
+
 from .schemas import (
     HealthResponse,
     ModelInfoResponse,
@@ -19,10 +19,10 @@ router = APIRouter()
 
 # 全局变量，由main.py设置
 _inferencer = None
-_threshold = SIMILARITY_THRESHOLD
+_threshold = 0.85
 
 
-def set_inferencer(inferencer, threshold: float = 0.7):
+def set_inferencer(inferencer, threshold: float = 0.85):
     """设置推理器实例"""
     global _inferencer, _threshold
     _inferencer = inferencer
@@ -43,8 +43,8 @@ async def health_check():
     return HealthResponse(
         status="healthy",
         model_loaded=True,
-        model_name=inferencer.model.__class__.__name__,
-        device=str(inferencer.device),
+        model_name="PlateTruth-ONNX",
+        device=inferencer.device,
     )
 
 
@@ -52,14 +52,11 @@ async def health_check():
 async def model_info():
     """获取模型信息"""
     inferencer = get_inferencer()
-    model = inferencer.model
-    # 获取特征维度
-    feature_dim = model.feature_head[-1].out_features
     return ModelInfoResponse(
-        model_name=model.__class__.__name__,
-        feature_dim=feature_dim,
+        model_name="PlateTruth-ONNX",
+        feature_dim=inferencer.feature_dim,
         threshold=inferencer.threshold,
-        device=str(inferencer.device),
+        device=inferencer.device,
         status="ready",
     )
 
@@ -69,15 +66,13 @@ async def extract_feature(file: UploadFile = File(...)):
     """提取单张图片特征"""
     inferencer = get_inferencer()
     try:
-        # 读取图片
         contents = await file.read()
         image = Image.open(io.BytesIO(contents)).convert("RGB")
 
-        # 提取特征（计时）
         start_time = time.time()
         feature = inferencer.extract(image)
-        inference_time = (time.time() - start_time) * 1000  # 转换为毫秒
-        feature_dim = feature.shape[0]
+        inference_time = (time.time() - start_time) * 1000
+        feature_dim = feature.shape[0] if hasattr(feature, 'shape') else len(feature)
 
         return ExtractResponse(
             feature_dim=feature_dim,
@@ -99,17 +94,15 @@ async def compare_images(
     use_threshold = threshold if threshold is not None else _threshold
 
     try:
-        # 读取图片
         contents1 = await file1.read()
         contents2 = await file2.read()
 
         image1 = Image.open(io.BytesIO(contents1)).convert("RGB")
         image2 = Image.open(io.BytesIO(contents2)).convert("RGB")
 
-        # 比较（计时）
         start_time = time.time()
         similarity, is_same = inferencer.compare(image1, image2)
-        inference_time = (time.time() - start_time) * 1000  # 转换为毫秒
+        inference_time = (time.time() - start_time) * 1000
 
         return CompareResponse(
             similarity=similarity,
@@ -134,19 +127,16 @@ async def batch_compare(
     use_threshold = threshold if threshold is not None else _threshold
 
     try:
-        # 加载所有图片
         images = []
         for file in files:
             contents = await file.read()
             image = Image.open(io.BytesIO(contents)).convert("RGB")
             images.append(image)
 
-        # 批量提取特征（计时）
         start_time = time.time()
         features = inferencer.extract_batch(images)
         feature_extraction_time = time.time() - start_time
 
-        # 计算所有两两组合的相似度
         results = []
         same_count = 0
         n = len(images)
