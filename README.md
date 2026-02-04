@@ -61,12 +61,15 @@ python eval.py
 
 ```bash
 python inference_test.py <图片1路径> <图片2路径>
-# 
+# 比如
+python inference_test.py img1.jpg img3.jpg
+
 ```
 
 ## 部署
 
 docker build -t hub.uimpcloud.com/algorithms/platetruth:latest .
+
 docker push hub.uimpcloud.com/algorithms/platetruth:latest
 
 docker run -d -p 28754:8000 --name platetruth hub.uimpcloud.com/algorithms/platetruth:latest
