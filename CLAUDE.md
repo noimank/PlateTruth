@@ -120,9 +120,6 @@ ruff check .
 # Build and run
 docker build -t platetruth-onnx .
 docker run -p 8000:8000 platetruth-onnx
-
-# Or use docker-compose
-docker-compose up
 ```
 
 ## Configuration
