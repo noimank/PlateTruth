@@ -74,6 +74,22 @@ docker push hub.uimpcloud.com/algorithms/platetruth:latest
 
 docker run -d -p 28754:8000 --name platetruth hub.uimpcloud.com/algorithms/platetruth:latest
 
+### 子路径部署（BASE_URL_PREFIX）
+
+当服务部署在反向代理的子路径下时（例如 `https://host/platetruth/`），通过 `BASE_URL_PREFIX` 环境变量告知前端与 OpenAPI 文档使用的前缀：
+
+```bash
+docker run -d -p 28754:8000 -e BASE_URL_PREFIX=/platetruth --name platetruth hub.uimpcloud.com/algorithms/platetruth:latest
+```
+
+容器内部始终在 `/` 提供服务（路由不受 `BASE_URL_PREFIX` 影响），反向代理负责剥离前缀后再转发。以 Nginx 为例：
+
+```nginx
+location /platetruth/ {
+    proxy_pass http://127.0.0.1:28754/;   # 结尾的 / 会剥离 /platetruth 前缀
+}
+```
+
 ## 项目结构
 
 ```

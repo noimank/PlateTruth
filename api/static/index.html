@@ -373,6 +373,10 @@
     </div>
 
     <script>
+        // BASE_URL_PREFIX：部署在子路径时由后端注入（例如 /platetruth），直接访问时为空字符串
+        const BASE_URL_PREFIX = window.BASE_URL_PREFIX || '';
+        const API_BASE = BASE_URL_PREFIX + '/api/v1';
+
         const file1Input = document.getElementById('file1');
         const file2Input = document.getElementById('file2');
         const upload1 = document.getElementById('upload1');
@@ -461,7 +465,7 @@
             compareBtn.disabled = true;
 
             try {
-                const response = await fetch('/api/v1/compare', {
+                const response = await fetch(API_BASE + '/compare', {
                     method: 'POST',
                     body: formData
                 });

@@ -1,12 +1,14 @@
 """FastAPI应用入口 - 使用ONNX推理"""
+import json
 import logging
+import os
 from contextlib import asynccontextmanager
 from pathlib import Path
 
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.staticfiles import StaticFiles
-from fastapi.responses import FileResponse
+from fastapi.responses import HTMLResponse
 
 from .routes import router, set_inferencer
 from .schemas import HealthResponse
@@ -18,6 +20,10 @@ logging.basicConfig(
     format="%(asctime)s - %(name)s - %(levelname)s - %(message)s",
 )
 logger = logging.getLogger(__name__)
+
+# 部署在子路径时通过 BASE_URL_PREFIX 环境变量指定前缀（例如 /platetruth）。
+# 仅用于前端请求前缀与 OpenAPI 文档，不影响容器内部路由（反代负责剥离前缀）。
+BASE_URL_PREFIX = os.getenv("BASE_URL_PREFIX", "").rstrip("/")
 
 # 全局推理器实例
 _inferencer: ONNXInferencer = None
@@ -57,11 +63,13 @@ async def lifespan(app: FastAPI):
 
 
 # 创建FastAPI应用
+# root_path 仅影响 OpenAPI 文档/外部 URL 生成，不参与路由匹配
 app = FastAPI(
     title="PlateTruth API",
     description="License plate similarity detection system (ONNX)",
     version="1.0.0",
     lifespan=lifespan,
+    root_path=BASE_URL_PREFIX,
 )
 
 # 添加CORS中间件
@@ -83,13 +91,19 @@ if static_dir.exists():
 app.include_router(router, prefix="/api/v1")
 
 
-@app.get("/", response_class=FileResponse)
+@app.get("/", response_class=HTMLResponse)
 async def root():
-    """返回网页界面"""
+    """返回网页界面，并注入 BASE_URL_PREFIX 供前端拼接 API 地址"""
     index_file = static_dir / "index.html"
+    if not index_file.exists():
+        index_file = Path(__file__).parent.parent / "api" / "static" / "index.html"
+
     if index_file.exists():
-        return FileResponse(str(index_file))
-    return FileResponse(str(Path(__file__).parent.parent / "api" / "static" / "index.html"))
+        html = index_file.read_text(encoding="utf-8")
+        # 在 <head> 后注入 BASE_URL_PREFIX，前端据此拼接 API 请求地址
+        inject = f"\n    <script>window.BASE_URL_PREFIX = {json.dumps(BASE_URL_PREFIX)};</script>"
+        return HTMLResponse(content=html.replace("<head>", "<head>" + inject, 1))
+    return HTMLResponse(content="index.html not found", status_code=404)
 
 
 @app.get("/api/health", response_model=HealthResponse)

@@ -7,9 +7,12 @@ FROM python:3.12-slim
 WORKDIR /app
 
 # 设置环境变量
+# BASE_URL_PREFIX：部署在子路径时设置（例如 /platetruth），用于前端请求前缀与 OpenAPI 文档。
+# 反向代理需剥离该前缀后再转发到容器，容器内部始终在 / 提供服务。
 ENV PYTHONUNBUFFERED=1 \
     PYTHONDONTWRITEBYTECODE=1 \
-    PYTHONPATH=/app
+    PYTHONPATH=/app \
+    BASE_URL_PREFIX=""
 
 # 安装系统依赖
 RUN apt-get update && \
