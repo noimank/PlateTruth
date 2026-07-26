@@ -308,6 +308,23 @@ curl -X POST http://localhost:8000/api/v1/extract \
 
 ## Docker 部署
 
+### 快速体验
+
+已发布预构建镜像，可直接拉取运行，无需本地编译：
+
+```bash
+# 拉取镜像并启动
+docker run -d -p 8000:8000 --name platetruth noimankdocker/platetruth:latest
+
+# 验证服务是否就绪
+curl http://localhost:8000/api/v1/health
+
+# 打开浏览器访问 Web 测试界面
+# http://localhost:8000
+```
+
+镜像已内置 ONNX 模型，开箱即用。
+
 ### 构建镜像
 
 ```bash
